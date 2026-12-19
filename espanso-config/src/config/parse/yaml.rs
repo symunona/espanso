@@ -83,6 +83,9 @@ pub struct YAMLConfig {
     pub evdev_modifier_delay: Option<usize>,
 
     #[serde(default)]
+    pub evdev_sync_window: Option<bool>,
+
+    #[serde(default)]
     pub word_separators: Option<Vec<String>>,
 
     #[serde(default)]
@@ -209,6 +212,7 @@ impl TryFrom<YAMLConfig> for ParsedConfig {
             inject_delay: yaml_config.inject_delay,
             key_delay: yaml_config.key_delay.or(yaml_config.backspace_delay),
             evdev_modifier_delay: yaml_config.evdev_modifier_delay,
+            evdev_sync_window: yaml_config.evdev_sync_window,
             word_separators: yaml_config.word_separators,
             backspace_limit: yaml_config.backspace_limit,
             apply_patch: yaml_config.apply_patch,
@@ -305,6 +309,7 @@ mod tests {
     key_delay: 20
     backspace_delay: 30
     evdev_modifier_delay: 40
+    evdev_sync_window: false
     word_separators: ["'", "."]
     backspace_limit: 10
     apply_patch: false
@@ -395,6 +400,7 @@ mod tests {
 
                 pre_paste_delay: Some(300),
                 evdev_modifier_delay: Some(40),
+                evdev_sync_window: Some(false),
 
                 toggle_key: Some("CTRL".to_string()),
                 word_separators: Some(vec!["'".to_owned(), ".".to_owned()]),

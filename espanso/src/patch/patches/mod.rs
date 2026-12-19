@@ -44,6 +44,7 @@ generate_patchable_config!(
   inject_delay -> Option<usize>,
   key_delay -> Option<usize>,
   evdev_modifier_delay -> Option<usize>,
+  evdev_sync_window -> bool,
   word_separators -> Vec<String>,
   backspace_limit -> usize,
   apply_patch -> bool,

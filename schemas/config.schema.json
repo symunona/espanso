@@ -180,6 +180,11 @@
       "type": "number",
       "default": 10
     },
+    "evdev_sync_window": {
+      "description": "Wayland only. If true, espanso briefly opens a window when it starts to ask the compositor which modifiers are active. If false, the modifiers are read from the EVDEV devices and no window is opened. Default true",
+      "type": "boolean",
+      "default": true
+    },
     "inject_delay": {
       "description": "Number of milliseconds between text injection events. Increase if the target application is missing some characters.",
       "type": "number"

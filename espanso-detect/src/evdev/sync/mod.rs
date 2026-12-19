@@ -27,6 +27,7 @@ pub struct ModifiersState {
     pub num_lock: bool,
 }
 
+pub mod kernel;
 #[cfg(feature = "wayland")]
 mod wayland;
 #[cfg(feature = "wayland")]

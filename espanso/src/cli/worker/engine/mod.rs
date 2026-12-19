@@ -142,6 +142,7 @@ pub fn initialize_and_spawn(
                     win32_exclude_orphan_events: default_config.win32_exclude_orphan_events(),
                     win32_keyboard_layout_cache_interval: default_config
                         .win32_keyboard_layout_cache_interval(),
+                    evdev_sync_window: default_config.evdev_sync_window(),
                 })
                 .expect("failed to initialize detector module");
             let exit_source = super::engine::funnel::exit::ExitSource::new(exit_signal, &sequencer);

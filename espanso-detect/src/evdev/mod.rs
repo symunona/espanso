@@ -97,6 +97,7 @@ pub struct EVDEVSource {
     _keymap: LazyCell<Keymap>,
     _hotkey_filter: RefCell<HotKeyFilter>,
     _modifiers_map: HashMap<String, u32>,
+    use_sync_window: bool,
 }
 
 impl EVDEVSource {
@@ -117,6 +118,46 @@ impl EVDEVSource {
             _keyboard_rmlvo: options.evdev_keyboard_rmlvo,
             _hotkey_filter: RefCell::new(HotKeyFilter::new()),
             _modifiers_map: modifiers_map,
+            use_sync_window: options.evdev_sync_window,
+        }
+    }
+
+    // Held keys are tracked per device, because that's where their release event
+    // will come from. Locks are global, but not every device has LEDs.
+    fn sync_modifiers_from_devices(&mut self) {
+        info!("Reading modifier status from EVDEV devices...");
+
+        let mut caps_lock = false;
+        let mut num_lock = false;
+        for device in &mut self.devices {
+            match sync::kernel::get_held_modifiers(device.get_raw_fd()) {
+                Ok(codes) => {
+                    for code in codes {
+                        device.update_key(u32::from(code) + EVDEV_OFFSET, true);
+                    }
+                }
+                Err(error) => warn!("{}: {error}", device.get_path()),
+            }
+            match sync::kernel::get_lock_state(device.get_raw_fd()) {
+                Ok(locks) => {
+                    caps_lock |= locks.caps_lock;
+                    num_lock |= locks.num_lock;
+                }
+                Err(error) => warn!("{}: {error}", device.get_path()),
+            }
+        }
+
+        let locks = sync::ModifiersState {
+            ctrl: false,
+            alt: false,
+            shift: false,
+            meta: false,
+            caps_lock,
+            num_lock,
+        };
+        debug!("Updating device lock state: {locks:?}");
+        for device in &mut self.devices {
+            device.update_modifier_state(locks, &self._modifiers_map);
         }
     }
 }
@@ -145,15 +186,19 @@ impl Source for EVDEVSource {
 
         let state = State::new(&keymap)?;
 
-        info!("Querying modifier status...");
-        if let Some(modifiers_state) =
-            sync::get_modifiers_state().context("EVDEV modifier context state synchronization")?
-        {
-            debug!("Updating device modifier state: {:?}", modifiers_state);
+        if self.use_sync_window {
+            info!("Querying modifier status...");
+            if let Some(modifiers_state) = sync::get_modifiers_state()
+                .context("EVDEV modifier context state synchronization")?
+            {
+                debug!("Updating device modifier state: {:?}", modifiers_state);
 
-            for device in &mut self.devices {
-                device.update_modifier_state(modifiers_state, &self._modifiers_map);
+                for device in &mut self.devices {
+                    device.update_modifier_state(modifiers_state, &self._modifiers_map);
+                }
             }
+        } else {
+            self.sync_modifiers_from_devices();
         }
 
         // Initialize the hotkeys

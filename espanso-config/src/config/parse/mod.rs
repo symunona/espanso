@@ -62,6 +62,7 @@ pub struct ParsedConfig {
     pub key_delay: Option<usize>,
     pub keyboard_layout: Option<BTreeMap<String, String>>,
     pub evdev_modifier_delay: Option<usize>,
+    pub evdev_sync_window: Option<bool>,
 
     // Includes
     pub includes: Option<Vec<String>>,

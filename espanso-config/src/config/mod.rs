@@ -114,6 +114,11 @@ pub trait Config: Send + Sync {
     // Increase if necessary, decrease to speed up the injection.
     fn evdev_modifier_delay(&self) -> Option<usize>;
 
+    // If true, the Wayland build briefly opens a window at startup to ask the
+    // compositor which modifiers are active. If false, they are read from the
+    // EVDEV devices instead, without opening any window.
+    fn evdev_sync_window(&self) -> bool;
+
     // Chars that when pressed mark the start and end of a word.
     // Examples of this are . or ,
     fn word_separators(&self) -> Vec<String>;
@@ -248,6 +253,7 @@ pub trait Config: Send + Sync {
         x11_use_xdotool_backend: {:?}
         win32_exclude_orphan_events: {:?}
         win32_keyboard_layout_cache_interval: {:?}
+        evdev_sync_window: {:?}
 
         match_paths: {:#?}
       ",
@@ -287,6 +293,7 @@ pub trait Config: Send + Sync {
           self.x11_use_xdotool_backend(),
           self.win32_exclude_orphan_events(),
           self.win32_keyboard_layout_cache_interval(),
+          self.evdev_sync_window(),
 
           self.match_paths(),
         }

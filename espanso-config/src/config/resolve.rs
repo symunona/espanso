@@ -350,6 +350,10 @@ impl Config for ResolvedConfig {
         self.parsed.evdev_modifier_delay
     }
 
+    fn evdev_sync_window(&self) -> bool {
+        self.parsed.evdev_sync_window.unwrap_or(true)
+    }
+
     fn win32_keyboard_layout_cache_interval(&self) -> i64 {
         self.parsed
             .win32_keyboard_layout_cache_interval
@@ -436,6 +440,7 @@ impl ResolvedConfig {
             inject_delay,
             key_delay,
             evdev_modifier_delay,
+            evdev_sync_window,
             word_separators,
             backspace_limit,
             keyboard_layout,

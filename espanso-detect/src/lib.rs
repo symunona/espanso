@@ -69,6 +69,11 @@ pub struct SourceCreationOptions {
     // could lower this amount to avoid the "lost detection" effect described
     // in this issue: https://github.com/espanso/espanso/issues/745
     pub win32_keyboard_layout_cache_interval: i64,
+
+    // Only relevant under Wayland. If true, the initial modifier state is
+    // obtained by briefly opening a window, otherwise it's read from the
+    // EVDEV devices.
+    pub evdev_sync_window: bool,
 }
 
 // This struct identifies the keyboard layout that
@@ -91,6 +96,7 @@ impl Default for SourceCreationOptions {
             hotkeys: Vec::new(),
             win32_exclude_orphan_events: true,
             win32_keyboard_layout_cache_interval: 2000,
+            evdev_sync_window: true,
         }
     }
 }
