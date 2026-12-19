@@ -26,12 +26,10 @@ mod ffi;
 mod hotkey;
 mod keymap;
 mod state;
-mod sync;
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 
-use anyhow::{Context as AnyhowContext, Result};
+use anyhow::Result;
 use context::Context;
 use device::{get_devices, Device};
 use keymap::Keymap;
@@ -40,7 +38,7 @@ use libc::{
     __errno_location, close, epoll_ctl, epoll_event, epoll_wait, EINTR, EPOLLIN, EPOLL_CTL_ADD,
     EPOLL_CTL_DEL,
 };
-use log::{debug, error, info, trace, warn};
+use log::{error, info, trace, warn};
 use thiserror::Error;
 
 use crate::event::{InputEvent, Key, KeyboardEvent, Variant};
@@ -79,12 +77,7 @@ const BTN_EXTRA: u16 = 0x114;
 // keycode set (where ESC is 9).
 const EVDEV_OFFSET: u32 = 8;
 
-// List of modifier keycodes, as defined in the "input-event-codes.h" header
-// TODO: create an option to override them if needed
-const KEY_CTRL: u32 = 29;
-const KEY_SHIFT: u32 = 42;
-const KEY_ALT: u32 = 56;
-const KEY_META: u32 = 125;
+// Lock keycodes, as defined in the "input-event-codes.h" header
 const KEY_CAPSLOCK: u32 = 58;
 const KEY_NUMLOCK: u32 = 69;
 
@@ -96,19 +89,10 @@ pub struct EVDEVSource {
     _context: LazyCell<Context>,
     _keymap: LazyCell<Keymap>,
     _hotkey_filter: RefCell<HotKeyFilter>,
-    _modifiers_map: HashMap<String, u32>,
 }
 
 impl EVDEVSource {
     pub fn new(options: SourceCreationOptions) -> EVDEVSource {
-        let mut modifiers_map = HashMap::new();
-        modifiers_map.insert("ctrl".to_string(), KEY_CTRL + EVDEV_OFFSET);
-        modifiers_map.insert("shift".to_string(), KEY_SHIFT + EVDEV_OFFSET);
-        modifiers_map.insert("alt".to_string(), KEY_ALT + EVDEV_OFFSET);
-        modifiers_map.insert("meta".to_string(), KEY_META + EVDEV_OFFSET);
-        modifiers_map.insert("caps_lock".to_string(), KEY_CAPSLOCK + EVDEV_OFFSET);
-        modifiers_map.insert("num_lock".to_string(), KEY_NUMLOCK + EVDEV_OFFSET);
-
         Self {
             devices: Vec::new(),
             hotkeys: options.hotkeys,
@@ -116,7 +100,25 @@ impl EVDEVSource {
             _keymap: LazyCell::new(),
             _keyboard_rmlvo: options.evdev_keyboard_rmlvo,
             _hotkey_filter: RefCell::new(HotKeyFilter::new()),
-            _modifiers_map: modifiers_map,
+        }
+    }
+
+    // A lock that was enabled before espanso started would otherwise be tracked
+    // as disabled, inverting the case of the detected characters later on.
+    // Not all devices have LEDs, so the locks enabled on any of them are applied
+    // to all. Held modifiers don't need this, as they get in sync when released.
+    fn sync_locks(&mut self) {
+        let caps_lock = self.devices.iter().any(Device::is_caps_lock_on);
+        let num_lock = self.devices.iter().any(Device::is_num_lock_on);
+        info!("Initial lock state: caps_lock={caps_lock}, num_lock={num_lock}");
+
+        for device in &mut self.devices {
+            if caps_lock {
+                device.toggle_lock(KEY_CAPSLOCK + EVDEV_OFFSET);
+            }
+            if num_lock {
+                device.toggle_lock(KEY_NUMLOCK + EVDEV_OFFSET);
+            }
         }
     }
 }
@@ -145,16 +147,7 @@ impl Source for EVDEVSource {
 
         let state = State::new(&keymap)?;
 
-        info!("Querying modifier status...");
-        if let Some(modifiers_state) =
-            sync::get_modifiers_state().context("EVDEV modifier context state synchronization")?
-        {
-            debug!("Updating device modifier state: {:?}", modifiers_state);
-
-            for device in &mut self.devices {
-                device.update_modifier_state(modifiers_state, &self._modifiers_map);
-            }
-        }
+        self.sync_locks();
 
         // Initialize the hotkeys
         self._hotkey_filter

@@ -86,3 +86,13 @@ int32_t is_keyboard_or_mouse(int fd) {
 
     return false;
 }
+
+/* Whether the given LED of the device is currently on. */
+int32_t is_led_on(int fd, int led) {
+    unsigned long leds[NLONGS(LED_CNT)] = {0};
+
+    if (ioctl(fd, EVIOCGLED(sizeof(leds)), leds) < 0)
+        return false;
+
+    return evdev_bit_is_set(leds, led);
+}

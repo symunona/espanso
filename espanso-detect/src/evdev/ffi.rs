@@ -44,6 +44,9 @@ pub type xkb_state_component = u32;
 
 pub const EV_KEY: u16 = 0x01;
 
+pub const LED_NUML: i32 = 0x00;
+pub const LED_CAPSL: i32 = 0x01;
+
 #[link(name = "xkbcommon")]
 extern "C" {
     pub fn xkb_state_unref(state: *mut xkb_state);
@@ -75,4 +78,5 @@ extern "C" {
 #[link(name = "espansodetectevdev", kind = "static")]
 extern "C" {
     pub fn is_keyboard_or_mouse(fd: i32) -> i32;
+    pub fn is_led_on(fd: i32, led: i32) -> i32;
 }
