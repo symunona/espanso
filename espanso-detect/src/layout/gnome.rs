@@ -23,8 +23,10 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::sync::LazyLock;
 
+// Input methods (e.g. `('ibus', 'hangul')`) are not XKB layouts, so the most
+// recently used XKB source is extracted instead.
 static LAYOUT_EXTRACT_REGEX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^\[\('.*?', '(.*?)'\)").unwrap());
+    LazyLock::new(|| Regex::new(r"\('xkb', '(.*?)'\)").unwrap());
 
 pub fn get_active_layout() -> Option<String> {
     match Command::new("gsettings")
@@ -79,6 +81,15 @@ mod tests {
             parse_mru_sources("[('xkb', 'us+intl'), ('xkb', 'us')]\n"),
             Some("us(intl)".to_string())
         );
+    }
+
+    #[test]
+    fn parse_mru_sources_skips_input_methods() {
+        assert_eq!(
+            parse_mru_sources("[('ibus', 'hangul'), ('xkb', 'us')]\n"),
+            Some("us".to_string())
+        );
+        assert_eq!(parse_mru_sources("[('ibus', 'hangul')]\n"), None);
     }
 
     #[test]
